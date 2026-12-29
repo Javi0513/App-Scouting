@@ -12,6 +12,7 @@
 | Valoración | Plantilla por posición, nota 1-10 y texto |
 | Idiomas | Español e inglés |
 | Imagen | Basada en el logo de JAVI AI (negro, verde lima, plata); nombre, escudo y color configurables para el club |
+| Modo campo | Tema claro de alto contraste, con botón en la cabecera |
 | Guía inicial | Recorrido de 6 pasos la primera vez y desde el botón «?» |
 | Alojamiento | Supabase y Netlify, planes gratuitos |
 | Entrega | Primero demo navegable con datos ficticios; después la app completa |

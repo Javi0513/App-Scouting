@@ -30,7 +30,7 @@ const playerRow=p=>`<li><a class="row" href="#jugador-${p.id}"><span class="dors
 function radar(labels,series){
   const n=labels.length,c=[160,150],R=100,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[c[0]+Math.cos(a)*R*v/10,c[1]+Math.sin(a)*R*v/10]};
   const poly=v=>v.map((x,i)=>pt(i,x).join()).join(' ');
-  const styles=[['var(--accent)',''],['#e6e8ea','7 4'],['#7cc4ff','2 4']];
+  const styles=[['var(--accent)',''],['var(--ink)','7 4'],['var(--blue)','2 4']];
   return `<svg class="radar" viewBox="-35 0 390 300" role="img" aria-label="${esc(series.map(s=>s.name+': '+s.v.map((x,i)=>labels[i]+' '+fmt(x)).join(', ')).join('. '))}">
   ${[2.5,5,7.5,10].map(k=>`<polygon points="${poly(Array(n).fill(k))}" fill="none" stroke="var(--line)"/>`).join('')}
   ${series.map((s,j)=>`<polygon points="${poly(s.v)}" fill="${styles[j][0]}" fill-opacity=".12" stroke="${styles[j][0]}" stroke-width="2.5" stroke-dasharray="${styles[j][1]}"/>`).join('')}
@@ -117,6 +117,7 @@ V.comparar=()=>{let sel=ui.cmp.map(player).filter(Boolean);if(!sel.length)sel=[d
 
 V.ajustes=()=>`<h1>${L('Ajustes','Settings')}</h1><section class="panel"><div class="fields">
   <div><label for="lg">${L('Idioma','Language')}</label><select id="lg">${opts({es:'Español',en:'English'},db.lang)}</select></div>
+  <div><label for="th">${L('Apariencia','Appearance')}</label><select id="th">${opts({dark:L('Oscuro','Dark'),light:L('Claro, para el campo','Light, for the pitch')},db.theme||'dark')}</select></div>
   <div><label for="cn">${L('Nombre del club','Club name')}</label><input id="cn" value="${esc(db.club.name)}"></div>
   <div><label for="cc">${L('Color principal','Main colour')}</label><input id="cc" type="color" value="${esc(db.club.color)}"></div>
   <div><label for="ce">${L('Escudo (imagen)','Crest (image)')}</label><input id="ce" type="file" accept="image/png,image/jpeg,image/webp"></div></div>
@@ -129,15 +130,18 @@ const NAV={inicio:['Inicio','Home'],jugadores:['Jugadores','Players'],campograma
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const lum=c=>{const[r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
 const ink=h=>lum(rgb(h))>.179?'#000000':'#ffffff';
-// Aclara el color del club hasta que se lea sobre el fondo oscuro (contraste 4,5:1).
-function readable(h){let c=rgb(h);while((lum(c)+.05)/(lum(rgb('#15171b'))+.05)<4.5)c=c.map(v=>Math.round(v+(255-v)*.1+1));return`rgb(${c.map(v=>Math.min(255,v))})`}
+// Ajusta el color del club hasta que se lea sobre el fondo del tema (4,5:1 en oscuro, 7:1 al sol).
+function readable(h,light){let c=rgb(h);const bg=lum(rgb(light?'#ffffff':'#15171b')),ratio=()=>{const a=lum(c);return(Math.max(a,bg)+.05)/(Math.min(a,bg)+.05)};
+  while(ratio()<(light?7:4.5))c=c.map(v=>light?Math.floor(v*.9):Math.min(255,Math.round(v+(255-v)*.1+1)));return`rgb(${c})`}
 function route(){const[v,id]=(location.hash.slice(1)||'inicio').split('-');return[V[v]?v:'inicio',id]}
 function chrome(view){
   const c=db.club;document.documentElement.lang=db.lang;
-  const st=document.documentElement.style;st.setProperty('--club',c.color);st.setProperty('--on-club',ink(c.color));st.setProperty('--accent',readable(c.color));
+  const st=document.documentElement.style;st.setProperty('--club',c.color);st.setProperty('--on-club',ink(c.color));const light=db.theme==='light';st.setProperty('--accent',readable(c.color,light));
+  document.documentElement.dataset.theme=light?'light':'dark';document.querySelector('meta[name=theme-color]')?.setAttribute('content',light?'#ffffff':'#0a0b0d');
   $('#skip').textContent=L('Saltar al contenido','Skip to content');
   $('#top').innerHTML=`<span class="crest"><img src="${c.crest.startsWith('data:image/')?esc(c.crest):'mark.png'}" alt=""></span><span class="brand">${esc(c.name)} Scouting<small>by JAVI AI</small></span>
-  <button class="pill" id="net" aria-pressed="${offline}" title="${L('Pulsa para simular la falta de cobertura','Tap to simulate losing signal')}"><i></i>${offline?L('Sin red','Offline'):L('En línea','Online')}</button>
+  <button class="pill" id="net" aria-pressed="${offline}" title="${L('Pulsa para simular la falta de cobertura','Tap to simulate losing signal')}"><i></i><span>${offline?L('Sin red','Offline'):L('En línea','Online')}</span></button>
+  <button class="icon" id="theme" aria-pressed="${light}" aria-label="${L('Modo claro para el campo','Light mode for the pitch')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${light?'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z':'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5'}"/></svg></button>
   <button class="icon" id="help" aria-label="${L('Guía de uso','How to use')}">?</button>
   <button class="icon" id="cfg" aria-label="${L('Ajustes','Settings')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/></svg></button>`;
   $('#nav').innerHTML=Object.entries(NAV).map(([k,n])=>`<a href="#${k}"${view===k?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${T(n)}</a>`).join('');
@@ -148,7 +152,8 @@ function setOffline(x){offline=x;if(!x){const n=db.reports.filter(r=>!r.synced);
 addEventListener('hashchange',()=>{render();scrollTo(0,0);$('#main').focus({preventScroll:true})});
 addEventListener('online',()=>setOffline(false));addEventListener('offline',()=>setOffline(true));
 document.addEventListener('click',e=>{const el=e.target.closest('button,[data-cmp]');if(!el)return;const d=el.dataset;
-  if(el.id==='help')guide(0);
+  if(el.id==='theme'){db.theme=db.theme==='light'?'dark':'light';save();chrome(route()[0]==='jugador'||route()[0]==='informe'||route()[0]==='nuevo'?'jugadores':route()[0]);const s=$('#th');if(s)s.value=db.theme;$('#theme').focus()}
+  else if(el.id==='help')guide(0);
   else if(d.g){if(d.g==='skip')endGuide();else if(d.g==='back')guide(step-1);else step===steps().length-1?endGuide():guide(step+1)}
   else if(d.role){db.role=d.role;save();render()}
   else if(el.id==='net')setOffline(!offline);
@@ -166,6 +171,7 @@ document.addEventListener('input',e=>{const t=e.target,f=t.form;
 });
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='lg'){db.lang=t.value;save();render()}
+  else if(t.id==='th'){db.theme=t.value;save();chrome('ajustes')}
   else if(t.id==='fm'||t.id==='fs'){ui[t.id==='fm'?'mod':'status']=t.value;$('#plist').innerHTML=listHTML()}
   else if(t.id==='nm'){ui.newMod=t.value;$('#np').innerHTML=opts(POS[t.value])}
   else if(t.id==='st'&&db.role==='dir'){player(t.dataset.id).status=t.value;save();render();toast(L('Decisión guardada','Decision saved'))}
@@ -195,7 +201,7 @@ let step=0;
 const steps=()=>[
   {v:'inicio',t:L('Bienvenido','Welcome'),p:L('En un minuto verás cómo funciona. Puedes saltarlo y abrirlo cuando quieras con el botón «?».','One minute to see how it works. Skip it and reopen it any time with the “?” button.')},
   {v:'jugadores',t:L('1. Busca o añade al jugador','1. Find or add the player'),p:L('Filtra por modalidad y estado. Si no está, pulsa «Añadir jugador» o importa un CSV.','Filter by format and status. If the player is missing, add them or import a CSV.')},
-  {v:'jugadores',t:L('2. Haz el informe','2. Write the report'),p:L('Abre su ficha, pulsa «Nuevo informe» y puntúa de 1 a 10. El borrador se guarda solo, aunque no haya red.','Open the profile, tap “New report” and rate from 1 to 10. The draft saves itself, even offline.')},
+  {v:'jugadores',t:L('2. Haz el informe','2. Write the report'),p:L('Abre su ficha, pulsa «Nuevo informe» y puntúa de 1 a 10. El borrador se guarda solo, aunque no haya red. Si da el sol, pulsa el botón del sol.','Open the profile, tap “New report” and rate from 1 to 10. The draft saves itself, even offline. In bright sun, tap the sun button.')},
   {v:'campograma',t:L('3. Mira el campograma','3. Check the pitch'),p:L('Cada puesto muestra el mejor candidato. Tócalo para ver a todos y detectar huecos.','Each position shows the top candidate. Tap it to see them all and spot gaps.')},
   {v:'partidos',t:L('4. Organiza los partidos','4. Plan the matches'),p:db.role==='dir'?L('Añade partidos y asigna un ojeador a cada uno.','Add matches and assign a scout to each.'):L('Aquí ves qué partidos tienes que cubrir.','See which matches you have to cover.')},
   {v:'comparar',t:L('5. Compara y decide','5. Compare and decide'),p:db.role==='dir'?L('Compara hasta tres jugadores y marca la decisión en la ficha: seguir, interesa, fichar o descartar.','Compare up to three players and set the decision on the profile.'):L('Compara hasta tres jugadores. La decisión final la marca la dirección.','Compare up to three players. The director makes the final call.')}
