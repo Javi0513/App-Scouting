@@ -2,6 +2,7 @@ const KEY='scouting-demo-v1';
 let db;
 try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!db||!db.players)db=seedData();
+if(db.club.color==='#1f4fb8')db.club.color='#99eb06';
 let offline=!navigator.onLine;
 const ui={q:'',mod:'',status:'',formation:'f11',slot:null,cmp:[1,2]};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast(L('No se ha podido guardar en este navegador','Could not save in this browser'))}};
@@ -29,8 +30,8 @@ const playerRow=p=>`<li><a class="row" href="#jugador-${p.id}"><span class="dors
 function radar(labels,series){
   const n=labels.length,c=[160,150],R=100,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[c[0]+Math.cos(a)*R*v/10,c[1]+Math.sin(a)*R*v/10]};
   const poly=v=>v.map((x,i)=>pt(i,x).join()).join(' ');
-  const styles=[['var(--club)',''],['#b3541e','7 4'],['#1d6b3f','2 4']];
-  return `<svg class="radar" viewBox="0 0 320 300" role="img" aria-label="${esc(series.map(s=>s.name+': '+s.v.map((x,i)=>labels[i]+' '+fmt(x)).join(', ')).join('. '))}">
+  const styles=[['var(--accent)',''],['#e6e8ea','7 4'],['#7cc4ff','2 4']];
+  return `<svg class="radar" viewBox="-35 0 390 300" role="img" aria-label="${esc(series.map(s=>s.name+': '+s.v.map((x,i)=>labels[i]+' '+fmt(x)).join(', ')).join('. '))}">
   ${[2.5,5,7.5,10].map(k=>`<polygon points="${poly(Array(n).fill(k))}" fill="none" stroke="var(--line)"/>`).join('')}
   ${series.map((s,j)=>`<polygon points="${poly(s.v)}" fill="${styles[j][0]}" fill-opacity=".12" stroke="${styles[j][0]}" stroke-width="2.5" stroke-dasharray="${styles[j][1]}"/>`).join('')}
   ${labels.map((l,i)=>{const[x,y]=pt(i,11.8);return`<text x="${x}" y="${y}" text-anchor="${Math.abs(x-160)<20?'middle':x>160?'start':'end'}">${esc(l)}</text>`}).join('')}</svg>
@@ -42,6 +43,8 @@ V.inicio=()=>{
   const pend=db.reports.filter(r=>!r.synced);
   const decide=db.players.filter(p=>p.status==='interesa').sort((a,b)=>score(b)-score(a));
   return `<h1>${db.role==='dir'?L('Dirección deportiva','Sporting direction'):L('Mi jornada','My matchday')}</h1>
+  <div class="seg" role="group" aria-label="${L('Ver como','View as')}">${[['dir',L('Dirección','Director')],['scout','Scout A']].map(([k,n])=>`<button aria-pressed="${db.role===k}" data-role="${k}">${n}</button>`).join('')}</div>
+  <div class="quick"><a class="btn" href="#jugadores">${L('Hacer un informe','Write a report')}</a><a class="btn alt" href="#nuevo">${L('Añadir jugador','Add player')}</a><a class="btn alt" href="#campograma">${L('Ver el campograma','Open the pitch')}</a></div>
   ${pend.length?`<div class="net">${pend.length} ${L('informe(s) pendiente(s) de sincronizar','report(s) waiting to sync')}</div>`:''}
   <div class="cols"><section class="panel"><h2>${L('Próximos partidos','Upcoming matches')}</h2><ul class="list">${db.matches.filter(m=>db.role==='dir'||m.scout==='Scout A').map(matchRow).join('')}</ul></section>
   <section class="panel"><h2>${db.role==='dir'?L('Pendientes de decisión','Awaiting decision'):L('Mis últimos informes','My latest reports')}</h2><ul class="list">${db.role==='dir'?decide.slice(0,5).map(playerRow).join(''):db.reports.filter(r=>r.scout==='Scout A').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(r=>playerRow(player(r.player))).join('')}</ul></section></div>`;
@@ -113,6 +116,7 @@ V.comparar=()=>{let sel=ui.cmp.map(player).filter(Boolean);if(!sel.length)sel=[d
   <section class="panel scroll"><table><thead><tr><th>${L('Atributo','Attribute')}</th>${s.map(x=>`<th>${esc(x.name)}</th>`).join('')}</tr></thead><tbody>${a.map((l,i)=>`<tr><th scope="row">${esc(T(l))}</th>${s.map(x=>`<td>${fmt(x.v[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`};
 
 V.ajustes=()=>`<h1>${L('Ajustes','Settings')}</h1><section class="panel"><div class="fields">
+  <div><label for="lg">${L('Idioma','Language')}</label><select id="lg">${opts({es:'Español',en:'English'},db.lang)}</select></div>
   <div><label for="cn">${L('Nombre del club','Club name')}</label><input id="cn" value="${esc(db.club.name)}"></div>
   <div><label for="cc">${L('Color principal','Main colour')}</label><input id="cc" type="color" value="${esc(db.club.color)}"></div>
   <div><label for="ce">${L('Escudo (imagen)','Crest (image)')}</label><input id="ce" type="file" accept="image/png,image/jpeg,image/webp"></div></div>
@@ -122,16 +126,20 @@ V.ajustes=()=>`<h1>${L('Ajustes','Settings')}</h1><section class="panel"><div cl
 const ICON={inicio:'M3 11 12 3l9 8M5 10v10h14V10',jugadores:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6',campograma:'M4 3h16v18H4zM4 12h16M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',partidos:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',comparar:'M12 3l9 7-3 10H6L3 10zM12 8l4 4-2 4h-4l-2-4z'};
 const NAV={inicio:['Inicio','Home'],jugadores:['Jugadores','Players'],campograma:['Campograma','Pitch'],partidos:['Partidos','Matches'],comparar:['Comparar','Compare']};
 
-function ink(hex){const[r,g,b]=[1,3,5].map(i=>{const c=parseInt(hex.slice(i,i+2),16)/255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b>.179?'#000000':'#ffffff'}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const lum=c=>{const[r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+const ink=h=>lum(rgb(h))>.179?'#000000':'#ffffff';
+// Aclara el color del club hasta que se lea sobre el fondo oscuro (contraste 4,5:1).
+function readable(h){let c=rgb(h);while((lum(c)+.05)/(lum(rgb('#15171b'))+.05)<4.5)c=c.map(v=>Math.round(v+(255-v)*.1+1));return`rgb(${c.map(v=>Math.min(255,v))})`}
 function route(){const[v,id]=(location.hash.slice(1)||'inicio').split('-');return[V[v]?v:'inicio',id]}
 function chrome(view){
   const c=db.club;document.documentElement.lang=db.lang;
-  document.documentElement.style.setProperty('--club',c.color);document.documentElement.style.setProperty('--on-club',ink(c.color));
+  const st=document.documentElement.style;st.setProperty('--club',c.color);st.setProperty('--on-club',ink(c.color));st.setProperty('--accent',readable(c.color));
   $('#skip').textContent=L('Saltar al contenido','Skip to content');
-  $('#top').innerHTML=`<span class="crest">${c.crest.startsWith('data:image/')?`<img src="${esc(c.crest)}" alt="">`:esc(c.name.slice(0,2).toUpperCase())}</span><span class="brand">${esc(c.name)} Scouting</span>
-  <label for="role" class="skip">${L('Ver como','View as')}</label><select id="role">${opts({dir:L('Dirección','Director'),scout:'Scout A'},db.role)}</select>
-  <button id="lang" aria-label="${L('Switch to English','Cambiar a español')}">${db.lang==='es'?'EN':'ES'}</button>
-  <button id="net" aria-pressed="${offline}">${offline?L('Sin conexión','Offline'):L('Con conexión','Online')}</button><button id="cfg">${L('Ajustes','Settings')}</button>`;
+  $('#top').innerHTML=`<span class="crest"><img src="${c.crest.startsWith('data:image/')?esc(c.crest):'mark.png'}" alt=""></span><span class="brand">${esc(c.name)} Scouting<small>by JAVI AI</small></span>
+  <button class="pill" id="net" aria-pressed="${offline}" title="${L('Pulsa para simular la falta de cobertura','Tap to simulate losing signal')}"><i></i>${offline?L('Sin red','Offline'):L('En línea','Online')}</button>
+  <button class="icon" id="help" aria-label="${L('Guía de uso','How to use')}">?</button>
+  <button class="icon" id="cfg" aria-label="${L('Ajustes','Settings')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/></svg></button>`;
   $('#nav').innerHTML=Object.entries(NAV).map(([k,n])=>`<a href="#${k}"${view===k?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${T(n)}</a>`).join('');
 }
 function render(){const[v,id]=route();chrome(v==='jugador'||v==='informe'||v==='nuevo'?'jugadores':v);$('#main').innerHTML=V[v](id)}
@@ -140,14 +148,16 @@ function setOffline(x){offline=x;if(!x){const n=db.reports.filter(r=>!r.synced);
 addEventListener('hashchange',()=>{render();scrollTo(0,0);$('#main').focus({preventScroll:true})});
 addEventListener('online',()=>setOffline(false));addEventListener('offline',()=>setOffline(true));
 document.addEventListener('click',e=>{const el=e.target.closest('button,[data-cmp]');if(!el)return;const d=el.dataset;
-  if(el.id==='lang'){db.lang=db.lang==='es'?'en':'es';save();render()}
+  if(el.id==='help')guide(0);
+  else if(d.g){if(d.g==='skip')endGuide();else if(d.g==='back')guide(step-1);else step===steps().length-1?endGuide():guide(step+1)}
+  else if(d.role){db.role=d.role;save();render()}
   else if(el.id==='net')setOffline(!offline);
   else if(el.id==='cfg')location.hash='ajustes';
   else if(d.form){ui.formation=d.form;ui.slot=null;render()}
   else if(d.slot){ui.slot=+d.slot;render();document.querySelector(`[data-slot="${d.slot}"]`).focus()}
   else if(d.cmp)ui.cmp=[+d.cmp];
   else if(d.act==='print')print();
-  else if(d.act==='reset'){const{lang,role}=db;db=Object.assign(seedData(),{lang,role});save();render();toast(L('Datos restaurados','Data restored'))}
+  else if(d.act==='reset'){const{lang,role}=db;db=Object.assign(seedData(),{lang,role,guided:true});save();render();toast(L('Datos restaurados','Data restored'))}
 });
 document.addEventListener('input',e=>{const t=e.target,f=t.form;
   if(t.id==='q'){ui.q=t.value;$('#plist').innerHTML=listHTML()}
@@ -155,7 +165,7 @@ document.addEventListener('input',e=>{const t=e.target,f=t.form;
     try{localStorage.setItem(draftKey(f.dataset.id),JSON.stringify(Object.fromEntries(new FormData(f))))}catch(err){}}
 });
 document.addEventListener('change',e=>{const t=e.target;
-  if(t.id==='role'){db.role=t.value;save();render()}
+  if(t.id==='lg'){db.lang=t.value;save();render()}
   else if(t.id==='fm'||t.id==='fs'){ui[t.id==='fm'?'mod':'status']=t.value;$('#plist').innerHTML=listHTML()}
   else if(t.id==='nm'){ui.newMod=t.value;$('#np').innerHTML=opts(POS[t.value])}
   else if(t.id==='st'&&db.role==='dir'){player(t.dataset.id).status=t.value;save();render();toast(L('Decisión guardada','Decision saved'))}
@@ -179,4 +189,24 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Obj
   if(f.id==='rep'){const id=+f.dataset.id;db.reports.push({id:'r'+Date.now(),player:id,scout:db.role==='dir'?L('Dirección','Director'):'Scout A',date:new Date().toISOString().slice(0,10),values:Array.from({length:8},(_,i)=>+d['v'+i]),pot:+d.pot,rec:d.rec,notes:d.notes,synced:!offline});
     save();try{localStorage.removeItem(draftKey(id))}catch(err){}location.hash='jugador-'+id;toast(offline?L('Informe guardado en el dispositivo','Report saved on this device'):L('Informe guardado','Report saved'))}
 });
+
+// Guía de uso inicial: se abre la primera vez y desde el botón «?».
+let step=0;
+const steps=()=>[
+  {v:'inicio',t:L('Bienvenido','Welcome'),p:L('En un minuto verás cómo funciona. Puedes saltarlo y abrirlo cuando quieras con el botón «?».','One minute to see how it works. Skip it and reopen it any time with the “?” button.')},
+  {v:'jugadores',t:L('1. Busca o añade al jugador','1. Find or add the player'),p:L('Filtra por modalidad y estado. Si no está, pulsa «Añadir jugador» o importa un CSV.','Filter by format and status. If the player is missing, add them or import a CSV.')},
+  {v:'jugadores',t:L('2. Haz el informe','2. Write the report'),p:L('Abre su ficha, pulsa «Nuevo informe» y puntúa de 1 a 10. El borrador se guarda solo, aunque no haya red.','Open the profile, tap “New report” and rate from 1 to 10. The draft saves itself, even offline.')},
+  {v:'campograma',t:L('3. Mira el campograma','3. Check the pitch'),p:L('Cada puesto muestra el mejor candidato. Tócalo para ver a todos y detectar huecos.','Each position shows the top candidate. Tap it to see them all and spot gaps.')},
+  {v:'partidos',t:L('4. Organiza los partidos','4. Plan the matches'),p:db.role==='dir'?L('Añade partidos y asigna un ojeador a cada uno.','Add matches and assign a scout to each.'):L('Aquí ves qué partidos tienes que cubrir.','See which matches you have to cover.')},
+  {v:'comparar',t:L('5. Compara y decide','5. Compare and decide'),p:db.role==='dir'?L('Compara hasta tres jugadores y marca la decisión en la ficha: seguir, interesa, fichar o descartar.','Compare up to three players and set the decision on the profile.'):L('Compara hasta tres jugadores. La decisión final la marca la dirección.','Compare up to three players. The director makes the final call.')}
+];
+function guide(i){const all=steps(),s=all[step=i],d=$('#guide'),last=i===all.length-1;
+  if(location.hash.slice(1)!==s.v){history.replaceState(null,'','#'+s.v);render()}
+  d.innerHTML=`${i?'':'<img src="logo.png" alt="JAVI AI">'}<h2 id="gt">${s.t}</h2><p>${s.p}</p><div class="dots" role="img" aria-label="${L('Paso','Step')} ${i+1}/${all.length}">${all.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>
+  <div class="foot"><button class="btn alt" data-g="${i?'back':'skip'}">${i?L('Atrás','Back'):L('Saltar','Skip')}</button><button class="btn" data-g="next" autofocus>${last?L('Empezar a usarla','Start using it'):i?L('Siguiente','Next'):L('Ver la guía','Show me')}</button></div>`;
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('hint',i>0&&a.hash==='#'+s.v));
+  if(!d.open)d.showModal();d.querySelector('[data-g=next]').focus()}
+function endGuide(){db.guided=true;save();if($('#guide').open)$('#guide').close();history.replaceState(null,'','#inicio');render()}
+$('#guide').addEventListener('cancel',e=>{e.preventDefault();endGuide()});
 render();
+if(!db.guided&&route()[0]==='inicio')guide(0);

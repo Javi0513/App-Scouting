@@ -46,5 +46,5 @@ function seedData(){
     {id:3,date:'2027-01-10',time:'10:00',mod:'f7',home:'EF Lagunas',away:'CF Almendral',place:'Campo Las Lagunas',scout:''},
     {id:4,date:'2027-01-16',time:'12:00',mod:'f11',home:'Atlético Sierra',away:'UD Los Pinos',place:'La Sierra',scout:''}
   ];
-  return {players,reports,matches,club:{name:'Tu Club',color:'#1f4fb8',crest:''},lang:'es',role:'dir'};
+  return {players,reports,matches,club:{name:'Tu Club',color:'#99eb06',crest:''},guided:false,lang:'es',role:'dir'};
 }

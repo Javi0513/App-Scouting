@@ -11,7 +11,8 @@
 | Edades | Senior y base (hay menores) |
 | Valoración | Plantilla por posición, nota 1-10 y texto |
 | Idiomas | Español e inglés |
-| Imagen | Neutra, con nombre, escudo y color configurables |
+| Imagen | Basada en el logo de JAVI AI (negro, verde lima, plata); nombre, escudo y color configurables para el club |
+| Guía inicial | Recorrido de 6 pasos la primera vez y desde el botón «?» |
 | Alojamiento | Supabase y Netlify, planes gratuitos |
 | Entrega | Primero demo navegable con datos ficticios; después la app completa |
 
