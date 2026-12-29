@@ -77,3 +77,4 @@ main:focus-visible{outline:none}
 @media(min-width:900px){.guide{margin:auto 24px 24px auto}}
 .brand{font-size:1.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{white-space:nowrap;padding:0 4px}
+.brand{padding-right:6px}
